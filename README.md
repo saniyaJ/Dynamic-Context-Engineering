@@ -29,4 +29,5 @@ A dietary preference stays with each food it applies to, so "vegan sushi and ric
 | "indian or chinese food but no peanuts" | indian food → **or** → chinese food → **not** → peanuts | Indian and Chinese products that do not mention peanuts |
 
 Framework used : Langchain
+
 Model used : OpenAI (gpt 6 luna)
