@@ -4,7 +4,8 @@ Endpoints:
     GET  /default-products
          One product per restaurant, loaded when the page opens.
     POST /search
-         Body: {"query": "spicy noodles", "rating": 7}
+         Runs the planning agent, which understands and / or / not.
+         Body: {"query": "indian or chinese food but no peanuts", "rating": 7}
          Optional location filter, off unless all three values are sent:
          {"query": "spicy noodles", "lat": 63.43, "lon": 10.40, "radius_km": 3}
 """
@@ -19,6 +20,7 @@ from pydantic import BaseModel, Field
 # Load .env before search.py reads the environment variables
 load_dotenv()
 
+from planning import Planning  # noqa: E402
 from search import MAX_RADIUS_KM, Product, SearchFood  # noqa: E402
 
 # Embedding model used when the data was uploaded (must match upload.py)
@@ -41,6 +43,7 @@ class SearchRequest(BaseModel):
 async def lifespan(app: FastAPI):
     # Load the model once at startup, not per request
     app.state.search_food = SearchFood(EMBEDDING_MODEL)
+    app.state.planning = Planning(search_food=app.state.search_food)
     yield
 
 
@@ -68,7 +71,7 @@ def locations(request: Request):
 @app.post("/search", response_model=List[Product])
 def search(request: Request, body: SearchRequest):
     try:
-        return request.app.state.search_food.search_query(
+        return request.app.state.planning.run(
             query=body.query,
             rating=body.rating,
             lat=body.lat,
@@ -76,6 +79,7 @@ def search(request: Request, body: SearchRequest):
             radius_km=body.radius_km,
         )
     except ValueError as e:
-        # Raised by search_query for an invalid rating or location
-        # (for example, only some of lat/lon/radius_km were sent)
         raise HTTPException(status_code=422, detail=str(e))
+    except Exception:
+        # The search error itself is already logged in search.py
+        raise HTTPException(status_code=503, detail="Search is not available right now")
