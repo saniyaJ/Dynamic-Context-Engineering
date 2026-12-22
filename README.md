@@ -1,5 +1,5 @@
 # Dynamic Context Egnineering 
-The Dynamic Context is there by user query adding layers of search term. A planning agent is created that lets users search for food in plain language, including **and**, **or** and **not**. It splits a message into single search terms, searches them, and combines the results into one list.
+Dynamic Context comes when user query has layers in search query. A planning agent is created that lets users search for food in plain language, including **and**, **or** and **not**. It splits a message into single search terms, searches them, and combines the results into one list.
 
 The project uses an [Vector Search Agent](https://github.com/saniyaJ/Vector-Search-agent) as its base: the planning agents add another layer of dynamic conext by more complex queries being added.
 
