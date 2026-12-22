@@ -159,7 +159,8 @@ class SearchFood:
             raise ValueError(f"Invalid radius_km '{radius_km}': must be greater than 0 and at most {MAX_RADIUS_KM}")
         return lat_f, lon_f, radius_f
 
-    def search_query(self, query: str, rating=None, lat=None, lon=None, radius_km=None):
+    def search_query(self, query: str, rating=None, lat=None, lon=None, radius_km=None,
+                     limit=12, group_size=1, raise_errors=False):
         """
         Search food by text query with optional filters.
 
@@ -169,10 +170,13 @@ class SearchFood:
             lat, lon: Optional location of the user (degrees)
             radius_km: Optional search radius around lat/lon, in km (max MAX_RADIUS_KM).
                        lat, lon and radius_km must be given together.
+            limit: Maximum number of restaurants
+            group_size: Maximum number of matches per restaurant
+            raise_errors: True raises a failed search instead of returning an empty list
 
         Returns:
-            List of Product objects, one per restaurant (its best match for the
-            query), at most 12 (empty list if the search fails)
+            List of Product objects, by default one per restaurant (its best match for
+            the query), at most 12 (empty list if the search fails)
 
         Raises:
             ValueError: If rating or the location values are invalid
@@ -215,8 +219,8 @@ class SearchFood:
                 using='bge_vec',
                 query_filter=query_filter,
                 group_by="cafe_name",   # one group per restaurant (payload field must be indexed)
-                group_size=1,           # best-matching product inside each restaurant
-                limit=12,               # number of restaurants (groups), not products
+                group_size=group_size,  # best-matching products inside each restaurant
+                limit=limit,            # number of restaurants (groups), not products
                 with_payload=True
             )
 
@@ -235,6 +239,8 @@ class SearchFood:
             return products
         except Exception as e:
             logger.error(f"Search failed: {e}")
+            if raise_errors:
+                raise
             return []
 
     def default_products(self,limit=12):
